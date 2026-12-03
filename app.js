@@ -1,4 +1,4 @@
-const ACCOUNT={name:'INDUS ONE BUSINESS',number:'259849958717',customerId:'259849958717',holder:'SRI AMRUTHA VENTURES',address:'BANASWADI MAIN ROAD, BANGALORE, KARNATAKA 560043',branch:'Bangalore Banaswadi',ifsc:'INDB0001533',type:'CURRENT / BUSINESS',currency:'INR',upi:'amrutha@indus',email:'accounts@amruthaventures.in'};
+const ACCOUNT={name:'INDUS ONE BUSINESS',number:'259849958717',customerId:'259849958717',holder:'SRI AMRUTHA VENTURES',address:'BANASWADI MAIN ROAD, BANGALORE, KARNATAKA 560043',branch:'Bangalore Banaswadi',ifsc:'INDB0001533',type:'CURRENT / BUSINESS',currency:'INR',upi:'amrutha@indus',email:'daganesan1979@gmail.com'};
 /* ===== EmailJS CONFIG – replace these 3 values with your own ===== */
 const EMAILJS_PUBLIC_KEY = 'h9pzzLBBlSihMv2fH';
 const EMAILJS_SERVICE_ID = 'service_ki8os2r';
