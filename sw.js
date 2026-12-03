@@ -1,5 +1,5 @@
 /* indie PWA service worker – cache shell for offline + installability */
-const CACHE = 'indie-v6-1';
+const CACHE = 'indie-v6-2';
 const ASSETS = [
   './',
   './index.html',
