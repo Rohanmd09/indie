@@ -1,6 +1,11 @@
 const ACCOUNT={name:'INDUS ONE BUSINESS',number:'259849958717',customerId:'259849958717',holder:'SRI AMRUTHA VENTURES',address:'BANASWADI MAIN ROAD, BANGALORE, KARNATAKA 560043',branch:'Bangalore Banaswadi',ifsc:'INDB0001533',type:'CURRENT / BUSINESS',currency:'INR',upi:'amrutha@indus',email:'accounts@amruthaventures.in'};
+/* ===== EmailJS CONFIG – replace these 3 values with your own ===== */
+const EMAILJS_PUBLIC_KEY = 'h9pzzLBBlSihMv2fH';
+const EMAILJS_SERVICE_ID = 'service_ki8os2r';
+const EMAILJS_TEMPLATE_ID = 'template_lvzr9tb';
+/* ================================================================ */
 const BANKS={SBIN:'State Bank of India',HDFC:'HDFC Bank',ICIC:'ICICI Bank',UTIB:'Axis Bank',YESB:'Yes Bank',INDB:'IndusInd Bank',KKBK:'Kotak Mahindra Bank',PUNB:'Punjab National Bank'};
-const state={balance:60000000,fdBalance:5000000,balHidden:true,filter:'all',rail:'IMPS',tenure:12,pending:null,reviewFrom:'upi',mpin:'',payees:[{id:'p1',name:'Tech Solutions Pvt Ltd',account:'502000112233',ifsc:'HDFC0001234',bank:'HDFC Bank',addedAt:Date.now()-86400000*20},{id:'p2',name:'Global Traders',account:'123456789012',ifsc:'SBIN0005678',bank:'State Bank of India',addedAt:Date.now()-86400000*15},{id:'p3',name:'Office Rent A/c',account:'998877665544',ifsc:'ICIC0009012',bank:'ICICI Bank',addedAt:Date.now()-86400000*5}],txns:[]};
+const state={balance:60000000,fdBalance:5000000,balHidden:true,filter:'all',rail:'IMPS',tenure:12,pending:null,reviewFrom:'upi',mpin:'',payees:[],txns:[]};
 function seedTxns(){const data=[[0,'NEFT/INDB0001533/CR/CLIENT PAYMENT/ACME EXPORTS',0,4500000,'NEFT'],[0,'UPI/882211009933/DR/VENDOR/UTIB/store@oksbi',185000,0,'UPI'],[1,'IMPS/334455667788/CR/INVOICE SETTLE/HDFC0001234',0,2200000,'IMPS'],[1,'RTGS/RTGS9988776655/DR/MACHINERY/SBIN0005678',1250000,0,'RTGS'],[2,'NEFT/INDB0001533/CR/SALES RECEIPT/NORTHWIND',0,875000,'NEFT'],[3,'UPI/556677889900/DR/LOGISTICS/YESB/ship@ybl',42000,0,'UPI'],[4,'IMPS/112233445566/DR/SALARY BATCH/ICIC0009012',680000,0,'IMPS'],[5,'NEFT/INDB0001533/CR/GST REFUND/GOVT',0,156000,'NEFT'],[7,'RTGS/RTGS5544332211/CR/PROJECT MILESTONE/HDFC',0,3500000,'RTGS'],[8,'UPI/998877665544/DR/OFFICE SUPPLY/SBIN/mart@oksbi',28500,0,'UPI'],[10,'NEFT/INDB0001533/DR/RENT DEC/LANDLORD',175000,0,'NEFT'],[12,'IMPS/778899001122/CR/CONSULTING FEE/CLIENT',0,450000,'IMPS'],[14,'UPI/443322110099/DR/FUEL FLEET/IOCL@ybl',65000,0,'UPI'],[18,'NEFT/INDB0001533/CR/EXPORT LC PROCEEDS',0,8200000,'NEFT'],[20,'RTGS/RTGS1122334455/DR/RAW MATERIAL/SUPPLIER',2100000,0,'RTGS'],[22,'IMPS/667788990011/CR/INTEREST CREDIT/INDUSIND',0,41250.75,'IMPS'],[25,'UPI/123456789012/DR/SOFTWARE SUB/ADOBE@oksbi',18999,0,'UPI'],[28,'NEFT/INDB0001533/DR/PF ESI PAYMENT',95000,0,'NEFT']];const now=new Date();const list=data.map(([days,desc,w,d,mode],i)=>{const dt=new Date(now);dt.setDate(dt.getDate()-days);return{id:'t'+i,date:dt,desc,amount:(Number(d)||0)>0?Number(d):-Number(w),withdraw:Number(w)||0,deposit:Number(d)||0,balance:0,mode,ref:'S'+String(88000000+i*417).slice(0,9)};});const chrono=list.slice().sort((a,b)=>a.date-b.date);let run=52000000;chrono.forEach(t=>{run=Math.round((run-t.withdraw+t.deposit)*100)/100;t.balance=run;});state.balance=Math.max(run,60000000);return list.sort((a,b)=>b.date-a.date);}
 function inr(n,dig=2){const sign=n<0?'-':'';return sign+'₹'+Math.abs(n).toLocaleString('en-IN',{minimumFractionDigits:dig,maximumFractionDigits:dig});}
 function fmtAmt(n){if(!n&&n!==0)return'';return Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
@@ -20,10 +25,91 @@ function periodStart(period){const d=new Date();d.setHours(0,0,0,0);if(period===
 function periodLabel(p){return({month:'This Month','3m':'Last 3 Months','6m':'Last 6 Months','1y':'Last 1 Year',fy:'Last Financial Year'}[p]||p);}
 function periodRangeText(period){return`${dateFull(periodStart(period))} To ${dateFull(new Date())}`;}
 function filteredTxns(){let list=state.txns.slice();if(state.filter==='in')list=list.filter(t=>t.amount>0);if(state.filter==='out')list=list.filter(t=>t.amount<0);const period=document.getElementById('period')?.value||'6m';return list.filter(t=>t.date>=periodStart(period));}
-function renderHomeTxns(){const box=document.getElementById('homeTxns');if(box)box.innerHTML=state.txns.slice(0,3).map(txnRow).join('');}
+function renderHomeTxns(){const box=document.getElementById('homeTxns');if(!box)return;const recent=state.txns.slice(0,3);box.innerHTML=recent.length?recent.map(txnRow).join(''):'<p class="hint" style="padding:12px 0">No recent transactions</p>';}
 function renderTxnList(){const box=document.getElementById('txnList');if(!box)return;const rows=filteredTxns();box.innerHTML=rows.length?rows.map(txnRow).join(''):'<p class="hint">No transactions in this period.</p>';}
 function downloadCsv(){const period=document.getElementById('period')?.value||'6m';const rows=filteredTxns().slice().sort((a,b)=>a.date-b.date);runLoading('Preparing CSV statement…',()=>{const header='Date,Particulars,Chq/Ref No,Withdrawal,Deposit,Balance\n';const body=rows.map(t=>{const d=t.date.toISOString().slice(0,10);return`${d},"${t.desc.replace(/"/g,'""')}",${t.ref||''},${t.withdraw||''},${t.deposit||''},${t.balance??''}`;}).join('\n');saveBlob(`IndusInd-Statement-${ACCOUNT.number}.csv`,new Blob([header+body],{type:'text/csv;charset=utf-8'}));go('success');document.getElementById('okTitle').textContent='CSV Downloaded';document.getElementById('okMsg').textContent=`${periodLabel(period)} · ${rows.length} transactions`;document.getElementById('okCard').innerHTML=`<div><b>Account</b> ${ACCOUNT.number}</div><div><b>Balance</b> ${inr(state.balance)}</div>`;},1800);}
 function downloadPdf(){const period=document.getElementById('period')?.value||'6m';const rows=filteredTxns().slice().sort((a,b)=>a.date-b.date);runLoading('Preparing PDF statement…',()=>{openOfficialStatement(rows,period);go('success');document.getElementById('okTitle').textContent='Statement Ready';document.getElementById('okMsg').textContent=`${periodLabel(period)} · ${rows.length} transactions`;document.getElementById('okCard').innerHTML=`<div><b>Account</b> ${ACCOUNT.number}</div><div><b>Balance</b> ${inr(state.balance)}</div><div><b>Use Print → Save as PDF</b></div>`;},1800);}
+
+
+
+function buildStatementText(){
+  const period = document.getElementById('period')?.value || '6m';
+  const rows = filteredTxns().slice().sort((a,b) => a.date - b.date);
+  const lines = [];
+  lines.push('INDUSIND BANK - ACCOUNT STATEMENT');
+  lines.push('================================');
+  lines.push('Account Holder : ' + ACCOUNT.holder);
+  lines.push('Account Number : ' + ACCOUNT.number);
+  lines.push('Account Type   : ' + ACCOUNT.type);
+  lines.push('Branch         : ' + ACCOUNT.branch);
+  lines.push('IFSC           : ' + ACCOUNT.ifsc);
+  lines.push('Period         : ' + periodLabel(period));
+  lines.push('Generated on   : ' + dateFull(new Date()));
+  lines.push('Available Bal. : ' + inr(state.balance));
+  lines.push('');
+  lines.push('Date       | Particulars                              | Debit        | Credit       | Balance');
+  lines.push('-----------|------------------------------------------|--------------|--------------|---------------');
+  if (!rows.length) {
+    lines.push('(No transactions in this period)');
+  } else {
+    rows.forEach(t => {
+      const d = dateFull(t.date);
+      const desc = (t.desc || '').slice(0, 40).padEnd(40);
+      const deb = (t.withdraw ? fmtAmt(t.withdraw) : '').padStart(12);
+      const cre = (t.deposit ? fmtAmt(t.deposit) : '').padStart(12);
+      const bal = inr(t.balance).padStart(14);
+      lines.push(d + ' | ' + desc + ' | ' + deb + ' | ' + cre + ' | ' + bal);
+    });
+  }
+  lines.push('');
+  lines.push('Total transactions: ' + rows.length);
+  lines.push('This is a system generated statement from indie (IndusInd Bank simulation).');
+  return lines.join('\n');
+}
+
+function sendStatementEmail(){
+  if (EMAILJS_PUBLIC_KEY === 'YOUR_PUBLIC_KEY' || EMAILJS_SERVICE_ID === 'YOUR_SERVICE_ID' || EMAILJS_TEMPLATE_ID === 'YOUR_TEMPLATE_ID') {
+    toast('EmailJS not configured. Please add your keys in app.js');
+    return;
+  }
+  const toEmail = ACCOUNT.email;
+  if (!toEmail) {
+    toast('No email address set');
+    return;
+  }
+
+  const period = document.getElementById('period')?.value || '6m';
+  const rows = filteredTxns();
+  const statement = buildStatementText();
+
+  runLoading('Sending statement to ' + toEmail + '…', () => {
+    emailjs.init(EMAILJS_PUBLIC_KEY);
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      to_email: toEmail,
+      to_name: ACCOUNT.holder,
+      from_name: 'indie – IndusInd Bank',
+      subject: 'Account Statement – ' + ACCOUNT.number + ' (' + periodLabel(period) + ')',
+      message: statement,
+      account_number: ACCOUNT.number,
+      balance: inr(state.balance),
+      txn_count: String(rows.length),
+      period: periodLabel(period)
+    }).then(() => {
+      go('success');
+      document.getElementById('okTitle').textContent = 'Statement Sent';
+      document.getElementById('okMsg').textContent = 'Statement emailed to ' + toEmail;
+      document.getElementById('okCard').innerHTML =
+        '<div><b>Account</b> ' + ACCOUNT.number + '</div>' +
+        '<div><b>Period</b> ' + periodLabel(period) + '</div>' +
+        '<div><b>Transactions</b> ' + rows.length + '</div>' +
+        '<div><b>Sent to</b> ' + toEmail + '</div>';
+    }).catch(err => {
+      console.error(err);
+      toast('Failed to send email. Check EmailJS config / console');
+    });
+  }, 1000);
+}
+
 function openOfficialStatement(rows,period){const genDate=dateFull(new Date());const range=periodRangeText(period);const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>IndusInd Bank – Statement of Account</title>
 <style>
 @page{size:A4;margin:12mm}
@@ -95,11 +181,11 @@ function renderPayees(){const box=document.getElementById('payeeList');if(!box)r
 function detectBank(){const ifsc=(document.getElementById('pIfsc').value||'').toUpperCase();document.getElementById('pBank').value=BANKS[ifsc.slice(0,4)]||(ifsc.length>=4?'Other Bank':'');}
 function savePayee(){const name=(document.getElementById('pName').value||'').trim();const acc=(document.getElementById('pAcc').value||'').trim();const acc2=(document.getElementById('pAcc2').value||'').trim();const ifsc=(document.getElementById('pIfsc').value||'').trim().toUpperCase();if(name.length<3)return toast('Enter name');if(acc.length<8)return toast('Enter account number');if(acc!==acc2)return toast('Account numbers do not match');if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc))return toast('Invalid IFSC');state.payees.unshift({id:'p'+Date.now(),name,account:acc,ifsc,bank:BANKS[ifsc.slice(0,4)]||'Other Bank',addedAt:Date.now()});persist();toast('Payee saved · 30 min cooling');go('payees');}
 function renderBills(){const recharge=['Mobile Recharge','DTH','FasTag','Cable TV'];const util=['Electricity','Water','Piped Gas','Postpaid','Broadband','Education','Insurance','Tax'];const fill=(id,items)=>{const el=document.getElementById(id);if(!el)return;el.innerHTML=items.map(n=>`<button type="button" data-bill="${escapeHtml(n)}"><span>📄</span>${n}</button>`).join('');el.querySelectorAll('[data-bill]').forEach(b=>{b.onclick=()=>{document.getElementById('billTitle').textContent=b.dataset.bill;go('bill-pay');};});};fill('billGrid',recharge);fill('utilGrid',util);const home=document.getElementById('billHome');if(home){home.innerHTML=['Credit Card','Mobile','Electricity','More'].map(n=>`<button type="button" data-go="bills"><span>📄</span>${n}</button>`).join('');bindClicks(home);}}
-function persist(){try{const payload={v:1,balance:state.balance,fdBalance:state.fdBalance,payees:state.payees.map(p=>({...p,addedAt:Number(p.addedAt)||Date.now()})),txns:state.txns.map(t=>({...t,date:(t.date instanceof Date?t.date:new Date(t.date)).toISOString()}))};localStorage.setItem('indie-v5',JSON.stringify(payload));}catch(_){}}
-function restore(){try{const raw=localStorage.getItem('indie-v5');if(!raw){state.txns=seedTxns();persist();return;}const data=JSON.parse(raw);if(typeof data.balance==='number')state.balance=data.balance;if(typeof data.fdBalance==='number')state.fdBalance=data.fdBalance;if(Array.isArray(data.payees)){state.payees=data.payees.map(p=>({...p,addedAt:Number(p.addedAt)||0}));}if(Array.isArray(data.txns)&&data.txns.length){state.txns=data.txns.map(t=>({...t,date:new Date(t.date),amount:Number(t.amount)||0,withdraw:Number(t.withdraw)||0,deposit:Number(t.deposit)||0,balance:Number(t.balance)||0}));}else{state.txns=seedTxns();}persist();}catch(_){state.txns=seedTxns();}}
+function persist(){try{const payload={v:1,balance:state.balance,fdBalance:state.fdBalance,payees:state.payees.map(p=>({...p,addedAt:Number(p.addedAt)||Date.now()})),txns:state.txns.map(t=>({...t,date:(t.date instanceof Date?t.date:new Date(t.date)).toISOString()}))};localStorage.setItem('indie-v6',JSON.stringify(payload));}catch(_){}}
+function restore(){try{const raw=localStorage.getItem('indie-v6');if(!raw){state.txns=[];state.payees=[];persist();return;}const data=JSON.parse(raw);if(typeof data.balance==='number')state.balance=data.balance;if(typeof data.fdBalance==='number')state.fdBalance=data.fdBalance;if(Array.isArray(data.payees)){state.payees=data.payees.map(p=>({...p,addedAt:Number(p.addedAt)||0}));}else{state.payees=[];}if(Array.isArray(data.txns)){state.txns=data.txns.map(t=>({...t,date:new Date(t.date),amount:Number(t.amount)||0,withdraw:Number(t.withdraw)||0,deposit:Number(t.deposit)||0,balance:Number(t.balance)||0}));}else{state.txns=[];}persist();}catch(_){state.txns=[];state.payees=[];}}
 function setupPersistence(){const save=()=>persist();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});window.addEventListener('pagehide',save);window.addEventListener('beforeunload',save);}
 function renderAccounts(){const name=document.getElementById('accDetailName');const type=document.getElementById('accDetailType');const bal=document.getElementById('accDetailBal');const rows=document.getElementById('accDetailRows');if(!rows)return;if(name)name.textContent=ACCOUNT.name;if(type)type.textContent=ACCOUNT.type;if(bal)bal.textContent=state.balHidden?'XXXX':inr(state.balance);const fields=[['Account Holder',ACCOUNT.holder],['Account Number',ACCOUNT.number],['Account Type',ACCOUNT.type],['Branch',ACCOUNT.branch],['IFSC',ACCOUNT.ifsc],['Customer ID',ACCOUNT.customerId],['UPI ID',ACCOUNT.upi],['Currency',ACCOUNT.currency],['Email',ACCOUNT.email],['Address',ACCOUNT.address]];rows.innerHTML=fields.map(([k,v])=>`<div class="adc-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('');}
 function bindClicks(root){root.querySelectorAll('[data-go]').forEach(el=>{el.addEventListener('click',e=>{e.preventDefault();const id=el.getAttribute('data-go');if(id)go(id);});});}
 function setupMpin(){const dots=[...document.querySelectorAll('#mpinDots span')];const update=()=>{dots.forEach((d,i)=>d.classList.toggle('filled',i<state.mpin.length));if(state.mpin.length===4){setTimeout(()=>{state.mpin='';update();go('home');},250);}};document.getElementById('keypad').addEventListener('click',e=>{const btn=e.target.closest('[data-k]');if(!btn)return;const k=btn.dataset.k;if(k==='del')state.mpin=state.mpin.slice(0,-1);else if(state.mpin.length<4)state.mpin+=k;update();});}
-function init(){restore();setupPersistence();setupMpin();bindClicks(document);document.getElementById('eyeBtn')?.addEventListener('click',toggleBal);document.getElementById('btnAddMoney')?.addEventListener('click',()=>go('add-money'));document.getElementById('btnLogout')?.addEventListener('click',()=>{state.mpin='';go('lock');});document.getElementById('btnRefresh')?.addEventListener('click',()=>{toast('Refreshed');renderHomeTxns();});document.querySelectorAll('[data-rail]').forEach(btn=>{btn.addEventListener('click',()=>startRail(btn.dataset.rail));});document.getElementById('btnPayUpi')?.addEventListener('click',payUPI);document.getElementById('btnPayRail')?.addEventListener('click',payRail);document.getElementById('btnConfirm')?.addEventListener('click',confirmPay);document.getElementById('btnPayBill')?.addEventListener('click',payBill);document.getElementById('btnPayScan')?.addEventListener('click',payScan);document.getElementById('btnBookFd')?.addEventListener('click',bookFD);document.getElementById('btnAddConfirm')?.addEventListener('click',addMoney);document.getElementById('btnSavePayee')?.addEventListener('click',savePayee);document.getElementById('btnDlCsv')?.addEventListener('click',downloadCsv);document.getElementById('btnDlPdf')?.addEventListener('click',downloadPdf);document.getElementById('btnDlCsvTop')?.addEventListener('click',downloadCsv);document.getElementById('btnDlPdfTop')?.addEventListener('click',downloadPdf);document.getElementById('btnRevBack')?.addEventListener('click',()=>go(state.reviewFrom||'transfer'));document.getElementById('btnCopyUpi')?.addEventListener('click',()=>{navigator.clipboard?.writeText(ACCOUNT.upi).then(()=>toast('Copied')).catch(()=>toast(ACCOUNT.upi));});document.getElementById('btnCash')?.addEventListener('click',()=>toast('Cash on Mobile'));document.body.addEventListener('click',e=>{const u=e.target.closest('[data-upi]');if(u)document.getElementById('upiId').value=u.dataset.upi;const a=e.target.closest('[data-amt]');if(a&&a.dataset.target){const el=document.getElementById(a.dataset.target);if(el)el.value=a.dataset.amt;}});document.querySelectorAll('.f').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.f').forEach(x=>x.classList.remove('on'));btn.classList.add('on');state.filter=btn.dataset.f;renderTxnList();});});document.getElementById('period')?.addEventListener('change',renderTxnList);document.querySelectorAll('#tenureChips button').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('#tenureChips button').forEach(x=>x.classList.remove('on'));btn.classList.add('on');state.tenure=Number(btn.dataset.m);updateFdMaturity();});});document.getElementById('fdAmt')?.addEventListener('input',updateFdMaturity);document.getElementById('pIfsc')?.addEventListener('input',detectBank);document.getElementById('fdBal').textContent=inr(state.fdBalance,0);renderHomeTxns();updateAvail();}
+function init(){restore();setupPersistence();setupMpin();bindClicks(document);document.getElementById('eyeBtn')?.addEventListener('click',toggleBal);document.getElementById('btnAddMoney')?.addEventListener('click',()=>go('add-money'));document.getElementById('btnLogout')?.addEventListener('click',()=>{state.mpin='';go('lock');});document.getElementById('btnRefresh')?.addEventListener('click',()=>{toast('Refreshed');renderHomeTxns();});document.querySelectorAll('[data-rail]').forEach(btn=>{btn.addEventListener('click',()=>startRail(btn.dataset.rail));});document.getElementById('btnPayUpi')?.addEventListener('click',payUPI);document.getElementById('btnPayRail')?.addEventListener('click',payRail);document.getElementById('btnConfirm')?.addEventListener('click',confirmPay);document.getElementById('btnPayBill')?.addEventListener('click',payBill);document.getElementById('btnPayScan')?.addEventListener('click',payScan);document.getElementById('btnBookFd')?.addEventListener('click',bookFD);document.getElementById('btnAddConfirm')?.addEventListener('click',addMoney);document.getElementById('btnSavePayee')?.addEventListener('click',savePayee);document.getElementById('btnDlCsv')?.addEventListener('click',downloadCsv);document.getElementById('btnDlPdf')?.addEventListener('click',downloadPdf);document.getElementById('btnDlCsvTop')?.addEventListener('click',downloadCsv);document.getElementById('btnDlPdfTop')?.addEventListener('click',downloadPdf);document.getElementById('btnSendEmail')?.addEventListener('click',sendStatementEmail);document.getElementById('btnRevBack')?.addEventListener('click',()=>go(state.reviewFrom||'transfer'));document.getElementById('btnCopyUpi')?.addEventListener('click',()=>{navigator.clipboard?.writeText(ACCOUNT.upi).then(()=>toast('Copied')).catch(()=>toast(ACCOUNT.upi));});document.getElementById('btnCash')?.addEventListener('click',()=>toast('Cash on Mobile'));document.body.addEventListener('click',e=>{const u=e.target.closest('[data-upi]');if(u)document.getElementById('upiId').value=u.dataset.upi;const a=e.target.closest('[data-amt]');if(a&&a.dataset.target){const el=document.getElementById(a.dataset.target);if(el)el.value=a.dataset.amt;}});document.querySelectorAll('.f').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.f').forEach(x=>x.classList.remove('on'));btn.classList.add('on');state.filter=btn.dataset.f;renderTxnList();});});document.getElementById('period')?.addEventListener('change',renderTxnList);document.querySelectorAll('#tenureChips button').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('#tenureChips button').forEach(x=>x.classList.remove('on'));btn.classList.add('on');state.tenure=Number(btn.dataset.m);updateFdMaturity();});});document.getElementById('fdAmt')?.addEventListener('input',updateFdMaturity);document.getElementById('pIfsc')?.addEventListener('input',detectBank);document.getElementById('fdBal').textContent=inr(state.fdBalance,0);renderHomeTxns();updateAvail();}
 document.addEventListener('DOMContentLoaded',init);
